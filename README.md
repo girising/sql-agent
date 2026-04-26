@@ -1,5 +1,7 @@
 # SQL Agent — Claude LLM + Dual Vector Store RAG
 
+![CI](https://github.com/girising/sql-agent/actions/workflows/ci.yml/badge.svg)
+
 A Python agent that answers natural-language questions about a sales database by:
 1. Retrieving relevant **schema info** and **business rules** from two ChromaDB vector stores
 2. Having Claude write the correct SQL
@@ -89,18 +91,71 @@ python main.py
 
 ---
 
-## Example Questions
+## Sample Output
+
+**Q: How many active customers do we have?**
+```
+[tool] search_schema({"query": "customers table columns"})
+[tool] search_business_rules({"query": "active customer definition"})
+[tool] execute_sql({"sql": "SELECT COUNT(*) AS active_customer_count FROM customers c WHERE EXISTS ..."})
+```
+> We currently have **5 active customers** — defined as customers who have placed at least one order within the last 30 days.
+
+---
+
+**Q: List all inactive customers with the date of their last order.**
+
+| Customer ID | Name          | Email                | Last Order Date |
+|-------------|---------------|----------------------|-----------------|
+| 4           | David Brown   | david@example.com    | 2026-02-25      |
+| 8           | Henry Taylor  | henry@example.com    | 2026-02-25      |
+| 10          | Jack Anderson | jack@example.com     | 2026-02-25      |
+| 6           | Frank Wilson  | frank@example.com    | 2026-01-21      |
+| 9           | Iris Martinez | iris@example.com     | 2026-01-21      |
+
+---
+
+**Q: Show all open issues with the customer name.**
+
+| Issue ID | Customer Name | Title                   | Created Date |
+|----------|---------------|-------------------------|--------------|
+| 3        | Carol White   | Billing discrepancy     | 2026-02-01   |
+| 5        | Eve Davis     | Defective laptop screen | 2026-02-15   |
+| 8        | Henry Taylor  | App crashes on launch   | 2026-03-15   |
+| 10       | Jack Anderson | Inventory discrepancy   | 2026-04-10   |
+
+---
+
+**Q: What are the top 3 products by total revenue?**
+
+| Rank | Product        | Total Revenue |
+|------|----------------|---------------|
+| 1    | MacBook Pro 14"| $3,999.98     |
+| 2    | iPhone 15 Pro  | $2,199.98     |
+| 3    | Dell XPS 15    | $1,599.99     |
+
+---
+
+## More Questions to Try
 
 ```
-How many active customers do we have?
-List all inactive customers with the date of their last order.
-Show all open issues with customer names.
 Which platinum-tier customers are currently inactive?
-What are the top 3 products by total revenue?
-How much has each customer spent? Sort by highest spend.
+How much has each customer spent in total? Sort by highest spend.
 Show all sales from the Electronics category.
 Which active customers bought a laptop?
+How many open vs closed issues are there per customer?
 ```
+
+---
+
+## Tests
+
+```bash
+pip install pytest
+pytest tests/ -v
+```
+
+26 tests covering database integrity, business-rule queries, all three agent tools (`search_schema`, `search_business_rules`, `execute_sql`), and security (non-SELECT statements are blocked). No API key required to run the tests.
 
 ---
 
